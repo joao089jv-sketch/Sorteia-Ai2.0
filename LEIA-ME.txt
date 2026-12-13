@@ -1,0 +1,12 @@
+SORTEIA AÍ - arquivos do app
+
+Suba TODOS estes arquivos (sem pasta) na raiz de um repositório do GitHub
+e ative o GitHub Pages (Settings > Pages > Branch: main / root).
+
+index.html             - o app
+manifest.webmanifest   - nome, cores e ícones do app
+sw.js                  - faz o app abrir rápido e funcionar sem internet
+icon-*.png             - ícones
+
+Para trocar o nome do app: edite "name" e "short_name" no manifest.webmanifest
+e o <title> / <h1> no index.html.

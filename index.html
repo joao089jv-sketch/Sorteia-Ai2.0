@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sorteia Aí</title>
+<meta name="theme-color" content="#0f6b3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Sorteador de times de futebol para jogar videogame com amigos, com roleta animada, escudos genéricos nas cores dos clubes e mais de 450 times por liga. Depois do sorteio monta confrontos, campeonato de pontos corridos com tabela e artilharia ou mata-mata estilo Copa, e guarda um ranking da galera. Visual de gramado verde com cards coloridos.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0f6b3a,#062615);--bg2:light-dark(#0c5c31,#04200f);--card:light-dark(#fff,#0e2a1b);--ink:light-dark(#0b1f14,#eaf5ee);--acc:#ffd23f;--mut:light-dark(#4b5e53,#9db8a8);--line:light-dark(#dfe7e2,#1d4430);--red:#e5383b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;background:var(--line);color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.panel{background:var(--card);color:var(--ink);border-radius:18px;padding:18px}
+.panel h2{font-size:22px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:14px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:repeating-linear-gradient(90deg,var(--bg) 0 80px,var(--bg2) 80px 160px);padding:28px 0 20px;border-bottom:4px solid rgba(255,255,255,.85)}
+header h1{font-size:clamp(32px,7vw,52px)}
+header p{margin:6px 0 0;opacity:.85}
+nav{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;font-weight:700;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:999px;font-size:14px}
+</style>
+<header><div class="wrap"><h1>Sorteia Aí</h1><p>Sorteia, joga, anota o placar e descobre quem manda na galera.</p>
+<nav><a href="#sorteio">Sorteio</a><a href="#camp-s">Campeonato</a><a href="#rank-s">Ranking</a></nav></div></header>
+
+<style>
+main{padding:20px 0 40px;display:grid;gap:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:820px){.grid{grid-template-columns:minmax(0,340px) minmax(0,1fr)}}
+label.l{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(--mut)}
+.add{display:flex;gap:8px}
+.add input,select{flex:1;min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:transparent;color:var(--ink);width:100%}
+select option{color:#111}
+.add button{background:var(--bg);color:#fff}
+#players{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#players li{display:flex;align-items:center;gap:4px;background:var(--line);border-radius:999px;padding:4px 4px 4px 14px;font-weight:600}
+#players li button{min-height:32px;width:32px;padding:0;border-radius:50%;background:transparent;color:var(--mut);font-size:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{padding:0 12px}
+.chips button[aria-pressed=true]{background:var(--acc);color:#1a1400}
+.opt{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}
+.opt input{width:22px;height:22px;accent-color:#0f6b3a;flex:none}
+.go{width:100%;margin-top:18px;min-height:56px;font-size:19px;background:var(--acc);color:#1a1400}
+</style>
+<main class="wrap">
+<div class="grid" id="sorteio">
+<section class="panel">
+  <h2>Jogadores</h2>
+  <form class="add" id="f"><input id="name" placeholder="Nome do jogador" maxlength="20" autocomplete="off" aria-label="Nome do jogador"><button>Adicionar</button></form>
+  <ul id="players"></ul>
+  <label class="l" for="pool">Grupo de times</label>
+  <select id="pool"></select>
+  <label class="l">Estrelas mínimas</label>
+  <div class="chips" id="stars"></div>
+  <div class="opt"><input type="checkbox" id="fair"><label for="fair">Times do mesmo nível pra todo mundo</label></div>
+  <div class="opt"><input type="checkbox" id="zoe"><label for="zoe">Modo zoeira: às vezes alguém pega um time de castigo</label></div>
+  <div class="opt"><input type="checkbox" id="anim"><label for="anim">Roleta animada</label></div>
+  <button class="go" id="go">Sortear!</button>
+  <p class="mut" id="info"></p>
+</section>
+
+<style>
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.tc{border-radius:16px;overflow:hidden;background:var(--line);display:flex;flex-direction:column}
+.tc.pop{animation:pop .45s ease-out both}
+.tc .top{padding:16px 96px 16px 16px;min-height:120px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.tc .crest{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:72px;height:84px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+.tc .who{font-weight:700;font-size:14px;opacity:.9}
+.tc .team{font-family:"Archivo Black",sans-serif;font-size:22px;line-height:1.1}
+.tc.rolling .team{opacity:.75}
+.tc .bot{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 6px 14px;background:var(--card);color:var(--ink);gap:6px}
+.st{color:#e0a800;letter-spacing:1px}
+.tag{background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;letter-spacing:0}
+.tc .bot button{background:transparent;color:var(--mut);font-size:14px;padding:0 10px}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:40px 16px;text-align:center;color:var(--mut)}
+.row{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .pri{background:var(--bg);color:#fff}
+#vs{margin-top:16px;display:grid;gap:8px}
+#vs div{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--line);border-radius:12px;padding:10px;font-weight:700;flex-wrap:wrap;text-align:center}
+#vs b{font-family:"Archivo Black",sans-serif;color:var(--red)}
+@keyframes pop{from{transform:scale(.85) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+</style>
+<section class="panel" id="res">
+  <h2>Resultado</h2>
+  <p class="mut" id="sub"></p>
+  <div id="cards"></div>
+  <div class="row"><button id="again">Sortear de novo</button><button id="skip" hidden>Pular roleta</button><button id="copy">Copiar</button><span class="mut" id="copied" aria-live="polite"></span></div>
+  <div id="vsw"><h3 style="font-size:18px;margin-top:20px">Confrontos</h3><div id="vs"></div></div>
+</section>
+</div>
+
+<style>
+.fmt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:6px 0 4px}
+.fmt button{min-height:84px;text-align:left;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.fmt button span{font-weight:400;font-size:14px;color:var(--mut)}
+.fmt button[aria-pressed=true]{background:var(--acc);color:#1a1400}
+.fmt button[aria-pressed=true] span{color:#4a3d00}
+.champ{background:var(--acc);color:#1a1400;border-radius:16px;padding:18px;margin:4px 0 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.champ .crest{width:64px;height:75px;flex:none}
+.champ h3{font-size:clamp(24px,5vw,34px)}
+.champ p{margin:2px 0 0}
+.champ button{background:#1a1400;color:#ffd23f;margin-left:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.rd{font-weight:700;color:var(--mut);font-size:14px;margin:14px 0 6px}
+.m{display:grid;grid-template-columns:minmax(0,1fr) 52px 14px 52px minmax(0,1fr);align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.m .pl{display:flex;align-items:center;gap:6px;font-weight:700;line-height:1.15}
+.m .pl.r{flex-direction:row-reverse;text-align:right}
+.m .pl small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.m .pl .crest{width:26px;height:30px;flex:none}
+.m input{width:52px;height:44px;text-align:center;font-size:18px;font-weight:700;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--ink)}
+.m .x{text-align:center;color:var(--mut)}
+.m .wn{color:#0f8a4a}
+.pen{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.pen button{min-height:36px;font-size:14px}
+.pen button[aria-pressed=true]{background:var(--acc);color:#1a1400}
+.bye{grid-column:1/-1;color:var(--mut);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-size:13px;font-weight:600}
+td.n{text-align:left;font-weight:700}
+td.n small{font-weight:400;color:var(--mut)}
+tr.lead td{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+.art{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.art li{display:flex;justify-content:space-between;background:var(--line);border-radius:10px;padding:8px 12px;font-weight:600}
+.ko{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:16px;overflow-x:auto;padding-bottom:6px}
+.ko .m{grid-template-columns:minmax(0,1fr) 46px 10px 46px minmax(0,1fr)}
+.ko .m input{width:46px}
+.ko .m .pl small{display:none}
+</style>
+<section class="panel" id="camp-s">
+  <h2>Campeonato</h2>
+  <div id="camp"></div>
+</section>
+
+<style>
+#rank ol{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+#rank li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--line);border-radius:12px;padding:10px 12px}
+#rank .pos{font-family:"Archivo Black",sans-serif;font-size:20px;text-align:center}
+#rank li:first-child{background:var(--acc);color:#1a1400}
+#rank .t{font-weight:700}
+#rank .d{font-size:14px;color:var(--mut)}
+#rank li:first-child .d{color:#4a3d00}
+#rank .tt{font-family:"Archivo Black",sans-serif;font-size:18px;text-align:right}
+</style>
+<section class="panel" id="rank-s">
+  <h2>Ranking da galera</h2>
+  <p class="mut" style="margin-top:-6px">Cada campeonato finalizado soma aqui: títulos primeiro, depois vitórias.</p>
+  <div id="rank"></div>
+  <div class="row"><button id="rreset">Zerar ranking</button></div>
+</section>
+</main>
+<footer class="wrap" style="padding:0 16px 32px;font-size:13px;opacity:.8">Sorteia Aí é um app independente, sem ligação com a EA Sports, a FIFA ou qualquer clube ou federação. Nomes de times são usados só para identificar os times no sorteio. Seus dados ficam salvos apenas neste aparelho.</footer>
+
+<script>
+{
+const LG=[
+["eng","Inglaterra",`Arsenal|5|e01|fff;Manchester City|5|6cabdd|1c2c5b;Liverpool|5|c8102e|00b2a9;Chelsea|4.5|034694|fff;Manchester United|4.5|da291c|fbe122;Tottenham|4|132257|fff;Newcastle|4|241f20|fff;Aston Villa|4|670e36|95bfe5;Brighton|4|0057b8|fff;Nottingham Forest|4|d00|fff;Crystal Palace|4|1b458f|c4122e;Bournemouth|4|da291c|111;Brentford|3.5|e30613|fff;Fulham|3.5|fff|111;West Ham|3.5|7a263a|1bb1e7;Everton|3.5|039|fff;Wolverhampton|3.5|fdb913|231f20;Leeds United|3.5|fff|1d428a;Sunderland|3.5|eb172b|111;Burnley|3|6c1d45|99d6ea;Leicester City|3|003090|fdbe11;Southampton|3|d71920|111;Ipswich Town|3|0044a9|fff;Coventry City|3|59cbe8|fff;Middlesbrough|3|e11b22|fff;Sheffield United|3|ee2737|111;West Bromwich|3|122f67|fff;Norwich City|3|fff200|00a650;Watford|3|fbee23|ed2127;Hull City|2.5|f5a12d|111;Stoke City|2.5|e03a3e|fff;Swansea City|2.5|fff|111;Millwall|2.5|001d5e|fff;QPR|2.5|1d5ba4|fff;Blackburn Rovers|2.5|009ee0|fff;Preston North End|2.5|fff|00205b;Bristol City|2.5|e21b23|fff;Derby County|2.5|fff|111;Portsmouth|2.5|001489|fff;Wrexham|3|d71920|fff;Birmingham City|2.5|0000ff|fff;Charlton Athletic|2.5|d4021d|fff;Sheffield Wednesday|2.5|0e00f7|fff;Oxford United|2.5|fff200|00205b`],
+["esp","Espanha",`Real Madrid|5|fff|f2c230;Barcelona|5|a50044|004d98;Atlético de Madrid|4.5|cb3524|272e61;Athletic Bilbao|4|ee2523|fff;Villarreal|4|ffe667|005187;Real Betis|4|00954c|fff;Real Sociedad|4|0067b1|fff;Sevilla|3.5|fff|d81920;Valencia|3.5|fff|ee7d00;Girona|3.5|cd2534|fff;Celta de Vigo|3.5|8ac3ee|fff;Osasuna|3.5|d91a21|0a346f;Mallorca|3.5|e20613|111;Rayo Vallecano|3.5|fff|e53027;Getafe|3.5|005999|fff;Espanyol|3.5|007fc8|fff;Alavés|3.5|009ad7|fff;Elche|3|fff|05642c;Levante|3|004d98|b4053f;Real Oviedo|3|0047ab|fff;Las Palmas|3|ffe400|004b9d;Leganés|3|0000ff|fff;Real Valladolid|3|5c2d91|fff;Racing Santander|3|fff|006633;Deportivo La Coruña|3|0066cc|fff;Sporting Gijón|2.5|d21f26|fff;Real Zaragoza|2.5|fff|003da5;Almería|2.5|ee1119|fff;Málaga|2.5|0094d9|fff;Granada|2.5|c8102e|fff;Cádiz|2.5|ffe600|0045a5;Eibar|2.5|0d3fa3|a6192e;Huesca|2.5|0058a3|b4053f;Burgos|2.5|111|fff;Albacete|2.5|fff|111;Castellón|2.5|111|fff;Córdoba|2.5|fff|00843d`],
+["ita","Itália",`Inter de Milão|4.5|0068a8|111;Milan|4.5|fb090b|111;Juventus|4.5|111|fff;Napoli|4.5|12a0d7|fff;Atalanta|4|1e71b8|111;Roma|4|8e1f2f|f0bc42;Lazio|4|87d8f7|fff;Como|4|1d3f8f|fff;Fiorentina|4|482e92|fff;Bologna|4|1a2f48|a21c26;Torino|3.5|881f19|fff;Udinese|3.5|111|fff;Genoa|3.5|a51d2d|00265b;Cagliari|3|a6192e|002350;Lecce|3|ffd500|e30613;Parma|3|fff|ffd400;Sassuolo|3|00a752|111;Hellas Verona|3|002e6d|ffd700;Cremonese|3|a6192e|9ea2a2;Pisa|3|111|0047ab;Palermo|3|f5b5c8|111;Sampdoria|3|1b5faa|fff;Venezia|3|111|f27c00;Monza|3|e30613|fff;Empoli|3|0059a6|fff;Spezia|2.5|fff|111;Bari|2.5|fff|e30613;Frosinone|2.5|ffd700|0047ab`],
+["ger","Alemanha",`Bayern de Munique|5|dc052d|0066b2;Bayer Leverkusen|4.5|e32221|111;Borussia Dortmund|4.5|fde100|111;RB Leipzig|4|fff|dd0741;Stuttgart|4|fff|e32219;Eintracht Frankfurt|4|e1000f|111;Freiburg|3.5|e2001a|111;Hoffenheim|3.5|1c63b7|fff;Wolfsburg|3.5|65b32e|fff;Borussia M'gladbach|3.5|fff|111;Mainz 05|3.5|c3141e|fff;Werder Bremen|3.5|1d9053|fff;Augsburg|3.5|ba3733|46714d;Union Berlin|3.5|eb1923|ffd700;Heidenheim|3|e30613|004a9f;St. Pauli|3|5b3a29|fff;Köln|3|fff|ed1c24;Hamburgo|3|fff|0a3f86;Schalke 04|3|004d9d|fff;Hertha Berlin|3|005ca9|fff;Hannover 96|2.5|111|008a4b;Nürnberg|2.5|aa1124|111;Kaiserslautern|2.5|e2001a|fff;Fortuna Düsseldorf|2.5|fff|da251d;Karlsruhe|2.5|0055a5|fff;Paderborn|2.5|005ca9|111;Darmstadt|2.5|004e9e|fff;Holstein Kiel|2.5|0057a8|e30613;Bochum|2.5|005ca9|fff;Elversberg|2.5|111|fff;Magdeburg|2.5|005ca9|fff`],
+["fra","França",`Paris Saint-Germain|5|004170|da291c;Monaco|4|e51b22|fff;Olympique de Marseille|4|fff|2faee0;Lille|4|e01e13|20325f;Lyon|4|fff|1a3d8f;Nice|3.5|c8102e|111;Lens|3.5|ffd700|e30613;Rennes|3.5|e13327|111;Strasbourg|3.5|009fe3|fff;Brest|3.5|e30613|fff;Toulouse|3|5b2c8b|fff;Nantes|3|fcd405|00843d;Auxerre|3|fff|0055a5;Angers|3|111|fff;Lorient|3|f58113|111;Le Havre|3|7fb0e1|1e3d6b;Metz|3|8a1538|fff;Paris FC|3|0d2c54|fff;Saint-Étienne|3|009639|fff;Montpellier|2.5|002f6c|f58220;Reims|2.5|e30613|fff;Troyes|2.5|005ca9|fff;Guingamp|2.5|e30613|111`],
+["por","Portugal",`Benfica|4|e41b17|fff;Porto|4|00428c|fff;Sporting|4|008057|fff;Braga|3.5|e30613|fff;Vitória de Guimarães|3|fff|111;Famalicão|3|00205b|fff;Gil Vicente|3|e30613|0047ab;Casa Pia|3|111|fff;Estoril|3|ffd700|0047ab;Rio Ave|3|00843d|fff;Moreirense|3|00843d|fff;Arouca|3|ffd700|0047ab;Santa Clara|3|e30613|fff;Nacional|2.5|111|fff;Estrela da Amadora|2.5|e30613|00843d;Alverca|2.5|e30613|fff;Tondela|2.5|00843d|ffd700;AVS|2.5|e30613|fff`],
+["ned","Holanda",`PSV|4|ed1c24|fff;Ajax|4|d2122e|fff;Feyenoord|4|e00000|fff;AZ Alkmaar|3.5|e30613|fff;Twente|3.5|e30613|fff;Utrecht|3.5|e30613|fff;NEC Nijmegen|3|e30613|00843d;Go Ahead Eagles|3|e30613|ffd700;Heerenveen|3|0055a5|fff;Sparta Rotterdam|3|e30613|fff;Groningen|3|00843d|fff;Fortuna Sittard|2.5|ffd700|00843d;PEC Zwolle|2.5|0055a5|fff;Heracles|2.5|111|fff;Excelsior|2.5|e30613|111;NAC Breda|2.5|ffd700|111;Telstar|2.5|fff|e30613;Volendam|2.5|f58220|111`],
+["bel","Bélgica",`Club Brugge|4|0a5aa8|111;Anderlecht|3.5|4b2d83|fff;Union Saint-Gilloise|3.5|ffd700|0047ab;Genk|3.5|0047ab|fff;Gent|3.5|0047ab|fff;Standard Liège|3|e30613|fff;Antwerp|3|e30613|fff;Mechelen|3|ffd700|e30613;Cercle Brugge|3|00843d|111;Westerlo|2.5|0047ab|ffd700;Charleroi|2.5|111|fff;OH Leuven|2.5|fff|00843d`],
+["tur","Turquia",`Galatasaray|4|a90432|fdb912;Fenerbahçe|4|163962|ffed00;Beşiktaş|3.5|111|fff;Trabzonspor|3.5|7a1e3b|5dade2;Başakşehir|3|f58220|00205b;Samsunspor|3|e30613|fff;Göztepe|3|ffd700|e30613;Kasımpaşa|3|0047ab|fff;Antalyaspor|3|e30613|fff;Alanyaspor|3|f58220|00843d;Konyaspor|2.5|00843d|fff;Rizespor|2.5|00843d|0047ab`],
+["eur","Resto da Europa",`Celtic|3.5|018749|fff;Rangers|3.5|0b56a4|fff;Hearts|3|8b1538|fff;Aberdeen|3|e30613|fff;Hibernian|2.5|00843d|fff;Red Bull Salzburg|3.5|fff|dd0741;Sturm Graz|3|111|fff;Rapid Wien|3|00843d|fff;Young Boys|3|ffd700|111;Basel|3|e30613|0047ab;Copenhagen|3|fff|0047ab;Midtjylland|3|111|e30613;Bodø/Glimt|3|ffd700|111;Molde|2.5|0047ab|fff;Malmö|3|7fb0e1|fff;Olympiacos|3.5|e30613|fff;Panathinaikos|3|00843d|fff;AEK Atenas|3|ffd700|111;PAOK|3|111|fff;Shakhtar Donetsk|3|f58220|111;Dinamo Zagreb|3|0047ab|fff;Slavia Praha|3|e30613|fff;Sparta Praha|3|8b1538|0047ab;Legia Varsóvia|3|00843d|fff;Lech Poznań|2.5|0047ab|fff;Ferencváros|3|00843d|fff`],
+["bra","Brasil",`Flamengo|4|c4161c|111;Palmeiras|4|006437|fff;Botafogo|3.5|111|fff;Atlético Mineiro|3.5|111|fff;São Paulo|3.5|fe0000|111;Fluminense|3.5|870a28|00613c;Corinthians|3.5|111|fff;Internacional|3.5|e5050f|fff;Grêmio|3.5|0d80bf|111;Cruzeiro|3.5|2f529e|fff;Vasco|3|111|fff;Bahia|3|006cb5|ed3237;Santos|3|fff|111;Bragantino|3|fff|d6001c;Mirassol|3|ffd500|00843d;Vitória|3|e30613|111;Athletico-PR|3|c8102e|111;Coritiba|3|00544d|fff;Chapecoense|2.5|00843d|fff;Remo|2.5|002a5c|fff;Fortaleza|3|11519b|e30613;Sport|2.5|e30613|111;Ceará|2.5|111|fff;Juventude|2.5|00843d|fff;Goiás|2.5|00843d|fff;América-MG|2.5|00843d|111;Cuiabá|2.5|ffd700|00843d;Criciúma|2.5|ffd700|111;Atlético-GO|2.5|e30613|111;Novorizontino|2.5|ffd700|111;Avaí|2.5|0047ab|fff;Ponte Preta|2.5|111|fff;Náutico|2.5|e30613|fff;Paysandu|2.5|0047ab|fff;Vila Nova|2.5|e30613|fff;CRB|2.5|e30613|fff;Operário-PR|2.5|111|fff;Botafogo-SP|2.5|e30613|111`],
+["arg","Argentina",`Boca Juniors|3.5|103f79|f3b229;River Plate|3.5|fff|e2001a;Racing Club|3.5|7fb0e1|fff;Independiente|3|e30613|fff;San Lorenzo|3|0047ab|e30613;Estudiantes|3|e30613|fff;Vélez Sarsfield|3|fff|0047ab;Talleres|3|0047ab|fff;Rosario Central|3|0047ab|ffd700;Newell's Old Boys|3|e30613|111;Lanús|3|8b1538|fff;Huracán|3|fff|e30613;Argentinos Juniors|3|e30613|fff;Belgrano|3|7fb0e1|fff;Godoy Cruz|2.5|0047ab|fff;Defensa y Justicia|2.5|ffd700|00843d;Tigre|2.5|0047ab|e30613;Platense|2.5|fff|5b3a29;Banfield|2.5|00843d|fff;Unión|2.5|e30613|fff;Instituto|2.5|e30613|fff;Gimnasia La Plata|2.5|fff|0047ab;Barracas Central|2.5|e30613|fff;Independiente Rivadavia|2.5|0047ab|fff;Sarmiento|2.5|00843d|fff;Central Córdoba|2.5|111|fff;Atlético Tucumán|2.5|7fb0e1|fff;Aldosivi|2.5|ffd700|00843d;Deportivo Riestra|2.5|111|fff`],
+["sul","Resto da América do Sul",`Peñarol|3|ffd700|111;Nacional (URU)|3|fff|0047ab;Colo-Colo|3|fff|111;Universidad de Chile|3|0047ab|e30613;LDU Quito|3|fff|0047ab;Independiente del Valle|3|111|0047ab;Olimpia|3|fff|111;Cerro Porteño|3|0047ab|e30613;Atlético Nacional|3|00843d|fff;Millonarios|3|0047ab|fff;Junior Barranquilla|2.5|e30613|fff;Bolívar|2.5|7fb0e1|fff;Universitario|2.5|f5f0dc|8b1538;Alianza Lima|2.5|0047ab|fff`],
+["mex","México e MLS",`Club América|3.5|ffd700|0047ab;Chivas|3|e30613|fff;Cruz Azul|3|0047ab|fff;Pumas|3|00205b|c8a95f;Tigres|3.5|ffd700|0047ab;Monterrey|3.5|00205b|fff;Toluca|3|e30613|fff;Pachuca|3|0047ab|fff;León|2.5|00843d|fff;Santos Laguna|2.5|00843d|fff;Inter Miami|3.5|f7b5cd|231f20;LA Galaxy|3|00245d|ffd200;LAFC|3|111|c39e6d;Seattle Sounders|3|5d9741|005595;Columbus Crew|3|fedd00|111;Cincinnati|3|f05323|263b80;New York City|3|6cace4|041e42;New York Red Bulls|3|fff|ed1e36;Atlanta United|3|80000a|111;Orlando City|3|633492|fff;Philadelphia Union|3|071b2c|b19b69;Nashville|3|ece83a|1f1646;Charlotte|2.5|1a85c8|111;Austin|2.5|00b140|111;San Diego|2.5|111|f5a1b9;Vancouver Whitecaps|3|00245e|9dc2ea;Toronto|2.5|b81137|fff;CF Montréal|2.5|111|0047ab;Portland Timbers|2.5|004812|d69a00;Minnesota United|2.5|8cd2f4|231f20;Real Salt Lake|2.5|b30838|013a81;Colorado Rapids|2.5|960a2c|9cc2ea;Houston Dynamo|2.5|ff6b00|101820;FC Dallas|2.5|e81f3e|2a4076;Sporting Kansas City|2.5|93b1d7|002f65;Chicago Fire|2.5|ff0000|141946;St. Louis City|2.5|ec1458|001544;New England|2.5|0a2240|ce0e2d;DC United|2.5|111|ef3e42;San Jose Earthquakes|2.5|0067b1|111`],
+["asi","Ásia e Oceania",`Al Hilal|4|1e4fa0|fff;Al Nassr|4|ffe500|1e3c8c;Al Ittihad|4|ffd700|111;Al Ahli|3.5|00843d|fff;Al Qadsiah|3.5|e30613|ffd700;Al Ettifaq|3|00843d|e30613;Al Shabab|3|fff|111;Al Taawoun|3|ffd700|111;Neom|3|111|ffd700;Al Fateh|2.5|0047ab|fff;Ulsan HD|3|0047ab|ffd700;Jeonbuk|3|00843d|ffd700;Pohang Steelers|2.5|e30613|111;FC Seoul|2.5|e30613|111;Melbourne Victory|2.5|00205b|fff;Melbourne City|2.5|7fb0e1|fff;Sydney FC|2.5|7fb0e1|00205b;Western Sydney|2.5|e30613|111;Adelaide United|2.5|e30613|ffd700;Brisbane Roar|2.5|f58220|fff;Central Coast|2.5|ffd700|00205b`],
+["nat","Seleções",`França|5|002395|ed2939;Espanha|5|c60b1e|ffc400;Inglaterra|5|fff|cf081f;Argentina|5|75aadb|fff;Brasil|5|ffdf00|009c3b;Portugal|4.5|da291c|046a38;Alemanha|4.5|111|d00;Holanda|4.5|f36c21|fff;Itália|4.5|0064aa|fff;Bélgica|4|e30613|fdda24;Croácia|4|f00|fff;Uruguai|4|5cbfeb|fff;Colômbia|4|fcd116|003893;Marrocos|4|c1272d|006233;Dinamarca|4|c60c30|fff;Suíça|4|f00|fff;Noruega|4|ba0c2f|00205b;Turquia|4|e30a17|fff;Áustria|4|ed2939|fff;Estados Unidos|3.5|fff|002868;México|3.5|006847|ce1126;Japão|3.5|000555|fff;Senegal|3.5|00853f|fdef42;Equador|3.5|fd0|034ea2;Suécia|3.5|fecc02|006aa7;Polônia|3.5|fff|dc143c;Sérvia|3.5|c6363c|0c4076;Escócia|3.5|005eb8|fff;Coreia do Sul|3.5|cd2e3a|0047a0;Nigéria|3.5|008751|fff;Costa do Marfim|3.5|f77f00|009e60;Ucrânia|3.5|ffd500|005bbb;Paraguai|3|d52b1e|0038a8;Chile|3|d52b1e|0039a6;Peru|3|fff|d91023;Egito|3|ce1126|111;Gana|3|fff|006b3f;Austrália|3|ffcd00|00843d;Canadá|3|d80621|fff;Irlanda|3|169b62|fff;País de Gales|3|c8102e|00b140;República Tcheca|3|d7141a|11457e;Grécia|3|0d5eaf|fff;Hungria|3|ce2939|477050;Eslováquia|3|fff|0b4ea2;Romênia|3|fcd116|002b7f;Argélia|3|fff|006233;Tunísia|3|e70013|fff;Camarões|3|007a5e|ce1126;Mali|3|14b53a|fcd116;Venezuela|3|8b1538|fff;Irã|3|fff|da0000;Arábia Saudita|2.5|fff|006c35;Catar|2.5|8a1538|fff;Irlanda do Norte|2.5|00843d|fff;Finlândia|2.5|fff|003580;Islândia|2.5|02529c|dc1e35;Bolívia|2.5|00843d|fff;África do Sul|2.5|ffb81c|007749;Costa Rica|2.5|ce1126|002b7f;Panamá|2.5|da121a|fff;Jamaica|2.5|ffd700|009b3a;Uzbequistão|2.5|fff|1eb53a;Jordânia|2.5|fff|ce1126;Nova Zelândia|2.5|fff|111`]
+];
+const hx=c=>"#"+(c.length===3?c.replace(/./g,x=>x+x):c);
+const T=LG.flatMap(([g,ln,s])=>s.split(";").map(r=>{const [n,st,c1,c2]=r.split("|");return{n,s:+st,c1:hx(c1),c2:hx(c2),g,ln}}));
+
+const AB={"Manchester City":"MCI","Manchester United":"MUN","Real Madrid":"RMA","Atlético de Madrid":"ATM","Bayern de Munique":"FCB","Borussia Dortmund":"BVB","Borussia M'gladbach":"BMG","Inter de Milão":"INT","Milan":"MIL","São Paulo":"SAO","Atlético Mineiro":"CAM","Athletico-PR":"CAP","Inter Miami":"MIA","New York City":"NYC","New York Red Bulls":"NYR","Leicester City":"LEI","Coventry City":"COV","Norwich City":"NOR","Hull City":"HUL","Stoke City":"STK","Swansea City":"SWA","Bristol City":"BRC","Birmingham City":"BIR","Sheffield United":"SHU","Sheffield Wednesday":"SHW","Leeds United":"LEE","Ipswich Town":"IPS","West Ham":"WHU","West Bromwich":"WBA","Nottingham Forest":"NFO","Crystal Palace":"CRY","Aston Villa":"AVL","Real Sociedad":"RSO","Real Betis":"BET","Real Oviedo":"OVI","Real Valladolid":"VLL","Real Zaragoza":"ZAR","Red Bull Salzburg":"RBS","RB Leipzig":"RBL","Bayer Leverkusen":"B04","Club Brugge":"CLB","Cercle Brugge":"CER","Club América":"AME","Estados Unidos":"EUA","Paris Saint-Germain":"PSG","Paris FC":"PFC","Olympique de Marseille":"OM","Lyon":"OL"};
+const SKIP=new Set(["de","da","do","del","y","la","the","of","fc","cf","club","city","united","sc","ac","as","rc"]);
+function ini(n){if(AB[n])return AB[n];const w=n.replace(/\(.*?\)/g,"").split(/[\s\-\/.]+/).filter(x=>x&&!SKIP.has(x.toLowerCase()));
+  if(w.length>=2){let r=w.map(x=>/^\d/.test(x)?x:x[0]).join("").toUpperCase();return r.slice(0,3)}
+  return(w[0]||n).replace(/[^\p{L}\d]/gu,"").slice(0,3).toUpperCase()}
+function hash(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)}
+function crest(t){const a=t.c1,b=t.c2,dk=light(a),fg=dk?"#111":"#fff",sk=dk?"#fff":"#111",id="k"+hash(t.n);
+  const S="M40 4 L74 14 V44 C74 66 58 80 40 90 C22 80 6 66 6 44 V14 Z";
+  const P=[`<rect x="0" y="0" width="40" height="100" fill="${b}"/>`,
+    `<rect x="16" y="0" width="12" height="100" fill="${b}"/><rect x="52" y="0" width="12" height="100" fill="${b}"/>`,
+    `<path d="M0 30 L40 55 L80 30 V45 L40 70 L0 45Z" fill="${b}"/>`,
+    `<path d="M0 0 H30 L80 70 V100 H50 L0 30Z" fill="${b}"/>`,
+    `<rect x="0" y="0" width="80" height="28" fill="${b}"/>`,
+    `<rect x="0" y="0" width="40" height="47" fill="${b}"/><rect x="40" y="47" width="40" height="53" fill="${b}"/>`][hash(t.n)%6];
+  const L=ini(t.n),fs=L.length>2?19:24;
+  return`<svg class="crest" viewBox="0 0 80 94" aria-hidden="true"><defs><clipPath id="${id}"><path d="${S}"/></clipPath></defs><path d="${S}" fill="${a}"/><g clip-path="url(#${id})">${P}</g><path d="${S}" fill="none" stroke="${sk}" stroke-width="3.5"/><text x="40" y="54" text-anchor="middle" font-family="Archivo Black,sans-serif" font-size="${fs}" fill="${fg}" stroke="${sk}" stroke-width="3" paint-order="stroke">${esc(L)}</text></svg>`}
+
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const starTxt=s=>"★".repeat(Math.floor(s))+(s%1?"½":"");
+function light(h){const n=parseInt(h.slice(1),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>160}
+const TN=new Map(T.map(t=>[t.n,t]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const DEMO=["Lucas","Biel","Pedro","Ju"];
+let P=load("sorteio.players",null);let demo=P===null;if(demo)P=DEMO.slice();
+let R=load("sorteio.res",[]).filter(r=>TN.has(r.n));
+let C=load("sorteio.camp",null);
+let K=load("sorteio.rank",{});
+let minS=load("sorteio.min",4);
+let fmt="liga",busy=false,skip=false;
+
+/* ---------- configurações ---------- */
+$("pool").innerHTML=`<option value="all">Todos os times (${T.length})</option><option value="clubs">Só clubes (${T.filter(t=>t.g!=="nat").length})</option>`+LG.map(([g,ln])=>`<option value="${g}">${ln} (${T.filter(t=>t.g===g).length})</option>`).join("");
+$("pool").value=load("sorteio.pool","all");if(!$("pool").value)$("pool").value="all";
+$("fair").checked=load("sorteio.fair",true);$("zoe").checked=load("sorteio.zoe",false);$("anim").checked=load("sorteio.anim",true);
+const STARS=[0,2.5,3,3.5,4,4.5,5];
+function drawStars(){$("stars").innerHTML=STARS.map(s=>`<button type="button" data-s="${s}" aria-pressed="${s===minS}">${s?starTxt(s):"Todas"}</button>`).join("")}
+function pool(){const g=$("pool").value;return T.filter(t=>(g==="all"||(g==="clubs"&&t.g!=="nat")||t.g===g)&&t.s>=minS)}
+function info(){const n=pool().length;$("info").textContent=`${n} times disponíveis · ${P.length} jogador${P.length===1?"":"es"}`+(n<P.length?" · poucos times, baixe as estrelas":"");$("go").disabled=busy||!P.length||n<P.length;$("again").disabled=$("go").disabled}
+function drawPlayers(){$("players").innerHTML=P.map((p,i)=>`<li>${esc(p)}<button data-i="${i}" aria-label="Remover ${esc(p)}">×</button></li>`).join("");if(!demo)save("sorteio.players",P);info()}
+
+/* ---------- sorteio ---------- */
+function sortear(){
+  let ts=pool();if(ts.length<P.length||busy)return;
+  if($("fair").checked){const lv=shuffle([...new Set(ts.map(t=>t.s))]).find(s=>ts.filter(t=>t.s===s).length>=P.length);if(lv!==undefined)ts=ts.filter(t=>t.s===lv)}
+  const pick=shuffle(ts);R=P.map((p,i)=>({p,n:pick[i].n}));
+  if($("zoe").checked&&P.length>1&&Math.random()<.4){
+    const used=new Set(R.map(r=>r.n)),bad=T.filter(t=>t.s<=2.5&&!used.has(t.n));
+    if(bad.length){const i=Math.floor(Math.random()*R.length);R[i]={p:R[i].p,n:rnd(bad).n,c:1}}
+  }
+  save("sorteio.res",R);
+  if($("anim").checked&&!RM)roll();else{drawRes(true);drawVs()}
+}
+function reroll(i){
+  if(busy)return;const used=new Set(R.map(r=>r.n));let ts=pool().filter(t=>!used.has(t.n));
+  if($("fair").checked){const same=ts.filter(t=>t.s===TN.get(R[i].n).s);if(same.length)ts=same}
+  if(!ts.length)return;R[i]={p:R[i].p,n:rnd(ts).n};save("sorteio.res",R);
+  $("cards").children[i].outerHTML=card(R[i],i,TN.get(R[i].n),true);drawVs();
+}
+function card(r,i,t,pop,rolling){const fg=light(t.c1)?"#0b1f14":"#fff";
+  return`<div class="tc${pop?" pop":""}${rolling?" rolling":""}"><div class="top" style="background:${t.c1};color:${fg}"><span class="who">${esc(r.p)} · ${esc(t.ln)}</span><span class="team">${esc(t.n)}</span>${crest(t)}</div><div class="bot"><span><span class="st" aria-label="${t.s} estrelas">${starTxt(t.s)}</span>${r.c&&!rolling?'<span class="tag">Castigo!</span>':""}</span>${rolling?'<span class="mut">sorteando…</span>':`<button data-r="${i}">Trocar</button>`}</div></div>`}
+function drawRes(pop){
+  $("sub").textContent=demo?"Exemplo com nomes de mentira: troque pelos da sua galera.":R.length?"Não curtiu? Troca só o seu.":"";
+  if(!R.length){$("cards").innerHTML=`<div class="empty">Adicione os jogadores e aperte <b>Sortear!</b></div>`;return}
+  $("cards").innerHTML=R.map((r,i)=>card(r,i,TN.get(r.n),pop)).join("");
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function roll(){
+  busy=true;skip=false;info();$("skip").hidden=false;$("vsw").hidden=true;
+  const ts=pool();$("sub").textContent="Rodando a roleta…";
+  $("cards").innerHTML=R.map((r,i)=>card(r,i,rnd(ts),false,true)).join("");
+  for(let i=0;i<R.length;i++){
+    let d=45;
+    for(let k=0;k<20&&!skip;k++){$("cards").children[i].outerHTML=card(R[i],i,rnd(ts),false,true);await wait(d);d*=1.13}
+    $("cards").children[i].outerHTML=card(R[i],i,TN.get(R[i].n),true);
+    if(!skip)await wait(350);
+  }
+  busy=false;$("skip").hidden=true;info();drawRes(false);drawVs();
+}
+function drawVs(){
+  const show=R.length>1&&!busy;$("vsw").hidden=!show;if(!show)return;
+  const o=shuffle(R.map((_,i)=>i)),rows=[];
+  for(let i=0;i+1<o.length;i+=2)rows.push(`<div>${esc(R[o[i]].p)} <span class="mut">(${esc(R[o[i]].n)})</span> <b>x</b> ${esc(R[o[i+1]].p)} <span class="mut">(${esc(R[o[i+1]].n)})</span></div>`);
+  if(o.length%2)rows.push(`<div class="mut">${esc(R[o[o.length-1]].p)} espera a próxima</div>`);
+  $("vs").innerHTML=rows.join("");
+}
+
+/* ---------- campeonato ---------- */
+const pl=i=>C.list[i],tm=i=>TN.get(C.list[i].n);
+function plHTML(i,right){const t=tm(i);return`<span class="pl${right?" r":""}">${crest(t)}<span>${esc(pl(i).p)}<small>${esc(t.n)}</small></span></span>`}
+function rr(n){const ids=[...Array(n).keys()];if(n%2)ids.push(-1);const m=ids.length,out=[];
+  for(let r=0;r<m-1;r++){for(let i=0;i<m/2;i++){const a=ids[i],b=ids[m-1-i];if(a>=0&&b>=0)out.push({r,a:r%2?b:a,b:r%2?a:b,ga:null,gb:null})}ids.splice(1,0,ids.pop())}
+  return out}
+function startCamp(){
+  if(R.length<2)return;
+  const list=shuffle(R.map(r=>({p:r.p,n:r.n})));
+  if(fmt==="liga"){let m=rr(list.length);if($("iv")?.checked){const k=m.length?m[m.length-1].r+1:0;m=m.concat(m.map(x=>({r:x.r+k,a:x.b,b:x.a,ga:null,gb:null})))}C={fmt,list,m}}
+  else{let size=1;while(size<list.length)size*=2;const byes=size-list.length,r0=[];let k=0;
+    for(let i=0;i<size/2;i++){if(i<byes)r0.push({a:k++,b:-2});else{r0.push({a:k,b:k+1});k+=2}}
+    const rounds=[shuffle(r0).map(x=>({...x,ga:null,gb:null,pen:null}))];
+    for(let n=size/4;n>=1;n/=2)rounds.push(Array.from({length:n},()=>({a:-1,b:-1,ga:null,gb:null,pen:null})));
+    C={fmt,list,rounds};koFix()}
+  save("sorteio.camp",C);drawCamp();
+}
+function koW(m){if(m.a===-1||m.b===-1)return -1;if(m.a===-2)return m.b;if(m.b===-2)return m.a;if(m.ga==null||m.gb==null)return -1;if(m.ga>m.gb)return m.a;if(m.gb>m.ga)return m.b;return m.pen==="a"?m.a:m.pen==="b"?m.b:-1}
+function koFix(){for(let r=1;r<C.rounds.length;r++)C.rounds[r].forEach((m,i)=>{const a=koW(C.rounds[r-1][2*i]),b=koW(C.rounds[r-1][2*i+1]);if(m.a!==a||m.b!==b){m.a=a;m.b=b;m.ga=m.gb=null;m.pen=null}})}
+const allM=()=>C.fmt==="liga"?C.m:C.rounds.flat();
+function stats(){const s=C.list.map((x,i)=>({i,P:0,J:0,V:0,E:0,D:0,GP:0,GC:0}));
+  for(const m of allM()){if(m.a<0||m.b<0||m.ga==null||m.gb==null)continue;const A=s[m.a],B=s[m.b];A.J++;B.J++;A.GP+=m.ga;A.GC+=m.gb;B.GP+=m.gb;B.GC+=m.ga;
+    if(m.ga>m.gb){A.V++;B.D++;A.P+=3}else if(m.gb>m.ga){B.V++;A.D++;B.P+=3}else{A.E++;B.E++;A.P++;B.P++}}
+  return s}
+const sorted=s=>s.slice().sort((x,y)=>y.P-x.P||(y.GP-y.GC)-(x.GP-x.GC)||y.GP-x.GP||y.V-x.V);
+function champ(){if(C.fmt==="liga"){if(!C.m.length||C.m.some(m=>m.ga==null||m.gb==null))return -1;return sorted(stats())[0].i}
+  const f=C.rounds[C.rounds.length-1][0];return koW(f)}
+const rname=n=>n===1?"Final":n===2?"Semifinal":n===4?"Quartas de final":n===8?"Oitavas de final":`Fase de ${n*2}`;
+function mHTML(m,r,i){
+  if(m.a===-2||m.b===-2){const w=m.a===-2?m.b:m.a;return`<div class="m">${plHTML(w)}<span></span><span></span><span></span><span></span><div class="bye">passa direto pra próxima fase</div></div>`}
+  if(m.a===-1||m.b===-1)return`<div class="m"><span class="mut">Aguardando</span><span></span><span class="x">x</span><span></span><span class="mut" style="text-align:right">Aguardando</span></div>`;
+  const v=x=>x==null?"":x,tie=m.ga!=null&&m.gb!=null&&m.ga===m.gb&&C.fmt==="ko";
+  return`<div class="m">${plHTML(m.a)}<input inputmode="numeric" type="number" min="0" max="99" aria-label="Gols de ${esc(pl(m.a).p)}" data-k="${r}.${i}.ga" value="${v(m.ga)}"><span class="x">x</span><input inputmode="numeric" type="number" min="0" max="99" aria-label="Gols de ${esc(pl(m.b).p)}" data-k="${r}.${i}.gb" value="${v(m.gb)}">${plHTML(m.b,1)}${tie?`<div class="pen">Empate! Quem ganhou nos pênaltis? <button data-pen="${r}.${i}.a" aria-pressed="${m.pen==="a"}">${esc(pl(m.a).p)}</button><button data-pen="${r}.${i}.b" aria-pressed="${m.pen==="b"}">${esc(pl(m.b).p)}</button></div>`:""}</div>`}
+function drawCamp(){
+  const el=$("camp");
+  if(!C){
+    el.innerHTML=R.length<2?`<div class="empty">Sorteie os times de pelo menos 2 jogadores pra montar um campeonato.</div>`:
+    `<p class="mut" style="margin-top:-6px">Usa os times sorteados ali em cima. Escolha o formato:</p>
+    <div class="fmt"><button data-f="liga" aria-pressed="${fmt==="liga"}">Pontos corridos<span>Todo mundo joga contra todo mundo. Tabela, saldo e artilharia.</span></button><button data-f="ko" aria-pressed="${fmt==="ko"}">Mata-mata<span>Chaveamento estilo Copa. Empate vai pros pênaltis.</span></button></div>
+    ${fmt==="liga"?`<div class="opt"><input type="checkbox" id="iv"><label for="iv">Ida e volta</label></div>`:""}
+    <div class="row"><button class="pri" id="start">Começar campeonato</button></div>`;
+    return}
+  const ch=champ();
+  let h=`<div id="champ"></div>`;
+  if(C.fmt==="liga"){
+    const byR={};C.m.forEach((m,i)=>(byR[m.r]??=[]).push(mHTML(m,0,i)));
+    h+=`<div class="cols"><div><h3 style="font-size:18px">Jogos</h3>${Object.keys(byR).map(r=>`<div class="rd">Rodada ${+r+1}</div>${byR[r].join("")}`).join("")}</div><div><h3 style="font-size:18px">Tabela</h3><div class="scroll" id="tab"></div><h3 style="font-size:18px;margin-top:18px">Artilharia</h3><ol class="art" id="art"></ol></div></div>`;
+  }else{
+    h+=`<div class="ko">${C.rounds.map((rd,r)=>`<div><div class="rd">${rname(rd.length)}</div>${rd.map((m,i)=>mHTML(m,r,i)).join("")}</div>`).join("")}</div><h3 style="font-size:18px;margin-top:18px">Artilharia</h3><ol class="art" id="art"></ol>`;
+  }
+  h+=`<div class="row"><button id="newc">Novo campeonato</button></div>`;
+  el.innerHTML=h;drawSide();
+}
+function drawSide(){
+  const s=stats(),ch=champ();
+  if($("tab"))$("tab").innerHTML=`<table><thead><tr><th>#</th><th style="text-align:left">Jogador</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th><th>GP</th></tr></thead><tbody>${sorted(s).map((x,k)=>`<tr${k===0&&x.J?' class="lead"':""}><td>${k+1}</td><td class="n">${esc(pl(x.i).p)} <small>${esc(pl(x.i).n)}</small></td><td><b>${x.P}</b></td><td>${x.J}</td><td>${x.V}</td><td>${x.E}</td><td>${x.D}</td><td>${x.GP-x.GC}</td><td>${x.GP}</td></tr>`).join("")}</tbody></table>`;
+  const a=s.filter(x=>x.GP).sort((x,y)=>y.GP-x.GP).slice(0,5);
+  $("art").innerHTML=a.length?a.map(x=>`<li><span>${esc(pl(x.i).p)} <span class="mut">${esc(pl(x.i).n)}</span></span><span>${x.GP} gol${x.GP>1?"s":""}</span></li>`).join(""):`<li class="mut">Ninguém marcou ainda.</li>`;
+  const top=a[0];
+  $("champ").innerHTML=ch<0?"":`<div class="champ">${crest(tm(ch))}<div><p style="font-weight:700">Campeão!</p><h3>${esc(pl(ch).p)}</h3><p>com o ${esc(pl(ch).n)}${top?` · Artilheiro: ${esc(pl(top.i).p)} (${top.GP})`:""}</p></div>${C.saved?`<span style="margin-left:auto;font-weight:700">Salvo no ranking</span>`:`<button id="savec">Salvar no ranking</button>`}</div>`;
+}
+function saveRank(){
+  const ch=champ();if(ch<0||C.saved)return;const s=stats();
+  s.forEach(x=>{const n=pl(x.i).p,k=K[n]??={t:0,v:0,e:0,d:0,g:0};k.v+=x.V;k.e+=x.E;k.d+=x.D;k.g+=x.GP;if(x.i===ch)k.t++});
+  C.saved=true;save("sorteio.camp",C);save("sorteio.rank",K);drawSide();drawRank();
+}
+function drawRank(){
+  const e=Object.entries(K).sort((a,b)=>b[1].t-a[1].t||b[1].v-a[1].v||b[1].g-a[1].g);
+  $("rank").innerHTML=e.length?`<ol>${e.map(([n,k],i)=>`<li><span class="pos">${i+1}</span><span><span class="t">${esc(n)}</span><br><span class="d">${k.v}V ${k.e}E ${k.d}D · ${k.g} gols</span></span><span class="tt">${k.t} título${k.t===1?"":"s"}</span></li>`).join("")}</ol>`:`<div class="empty">Finalize um campeonato e clique em <b>Salvar no ranking</b> pra começar a contagem.</div>`;
+  $("rreset").hidden=!e.length;
+}
+
+/* ---------- eventos ---------- */
+$("f").addEventListener("submit",e=>{e.preventDefault();const v=$("name").value.trim();if(!v)return;if(demo){P=[];demo=false;R=[];save("sorteio.res",R);drawRes();drawVs();drawCamp()}if(!P.includes(v))P.push(v);$("name").value="";drawPlayers();$("name").focus()});
+$("players").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(demo){demo=false}P.splice(+b.dataset.i,1);drawPlayers()});
+$("stars").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;minS=+b.dataset.s;save("sorteio.min",minS);drawStars();info()});
+$("pool").addEventListener("change",()=>{save("sorteio.pool",$("pool").value);info()});
+for(const id of["fair","zoe","anim"])$(id).addEventListener("change",()=>save("sorteio."+id,$(id).checked));
+$("go").addEventListener("click",()=>{sortear();if(!C)drawCamp()});
+$("again").addEventListener("click",()=>{sortear();if(!C)drawCamp()});
+$("skip").addEventListener("click",()=>{skip=true});
+$("cards").addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(b)reroll(+b.dataset.r)});
+$("copy").addEventListener("click",async()=>{if(!R.length)return;const txt="Sorteio:\n"+R.map(r=>`${r.p}: ${r.n} (${starTxt(TN.get(r.n).s)})${r.c?" [castigo]":""}`).join("\n");try{await navigator.clipboard.writeText(txt);$("copied").textContent="Copiado! Manda no grupo."}catch(e){$("copied").textContent="Não deu pra copiar aqui."}});
+const camp=$("camp");
+camp.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.f){fmt=b.dataset.f;drawCamp()}
+  else if(b.id==="start")startCamp();
+  else if(b.id==="newc"){if(b.dataset.ok){C=null;save("sorteio.camp",null);drawCamp()}else{b.dataset.ok=1;b.textContent="Toque de novo pra apagar este campeonato"}}
+  else if(b.id==="savec")saveRank();
+  else if(b.dataset.pen){const[r,i,w]=b.dataset.pen.split(".");C.rounds[r][i].pen=w;koFix();save("sorteio.camp",C);drawCamp()}});
+camp.addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;const[r,i,f]=k.split(".");const v=e.target.value===""?null:Math.max(0,Math.min(99,parseInt(e.target.value,10)||0));
+  const m=C.fmt==="liga"?C.m[i]:C.rounds[r][i];m[f]=v;if(C.fmt==="ko")m.pen=null;save("sorteio.camp",C);
+  if(C.fmt==="liga")drawSide()});
+camp.addEventListener("change",e=>{if(e.target.dataset.k&&C&&C.fmt==="ko"){koFix();save("sorteio.camp",C);drawCamp()}});
+$("rreset").addEventListener("click",e=>{const b=e.currentTarget;if(b.dataset.ok){K={};save("sorteio.rank",K);drawRank();b.dataset.ok="";b.textContent="Zerar ranking"}else{b.dataset.ok=1;b.textContent="Toque de novo pra zerar"}});
+
+/* ---------- início ---------- */
+drawStars();drawPlayers();
+if(demo&&!R.length){const ts=shuffle(pool());if(ts.length>=P.length)R=P.map((p,i)=>({p,n:ts[i].n}))}
+drawRes(true);drawVs();drawCamp();drawRank();
+}
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
